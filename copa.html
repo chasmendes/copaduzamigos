@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Campeonato</title>
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --primary-blue: #1a43bf;
+            --primary-blue-hover: #13328f;
+            --table-header-bg: #111111;
+            --table-header-text: #f39c12;
+            --text-main: #333333;
+            --border-color: #cccccc;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .header {
+            text-align: center;
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            margin-bottom: 25px;
+        }
+
+        .card h2 {
+            font-size: 18px;
+            margin-top: 0;
+            margin-bottom: 18px;
+            font-weight: 700;
+        }
+
+        /* Formulário de Lançamento */
+        .form-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        select, input[type="number"] {
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 15px;
+            outline: none;
+            background-color: #fff;
+        }
+
+        select {
+            flex: 2;
+            min-width: 160px;
+        }
+
+        input[type="number"] {
+            flex: 1;
+            min-width: 80px;
+        }
+
+        .btn {
+            background-color: var(--primary-blue);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-blue-hover);
+        }
+
+        .btn-block {
+            width: 100%;
+            margin-top: 15px;
+        }
+
+        /* Tabela de Classificação */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+
+        th {
+            background-color: var(--table-header-bg);
+            color: var(--table-header-text);
+            padding: 12px;
+            font-size: 14px;
+            font-weight: bold;
+            text-align: left;
+        }
+
+        th:nth-child(1), td:nth-child(1) { text-align: center; width: 25%; }
+        th:nth-child(2), td:nth-child(2) { text-align: left; width: 50%; }
+        th:nth-child(3), td:nth-child(3) { text-align: center; width: 25%; }
+
+        td {
+            padding: 14px 12px;
+            font-size: 15px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        tr:nth-child(even) td {
+            background-color: #fafafa;
+        }
+
+        .medal {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <div class="header">
+            <span>🏆</span> Gestor de Campeonato
+        </div>
+
+        <!-- Seção Lançar Pontuação -->
+        <div class="card">
+            <h2>Lançar Pontuação</h2>
+            <div class="form-group">
+                <select id="select-equipe">
+                    <option value="" disabled selected>Selecione a Equipe</option>
+                </select>
+                <input type="number" id="input-pontos" placeholder="Pontos" min="0">
+                <button class="btn" onclick="adicionarPontos()">Adicionar</button>
+            </div>
+        </div>
+
+        <!-- Seção Classificação Atual -->
+        <div class="card">
+            <h2>Classificação Atual</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Posição</th>
+                        <th>Equipe</th>
+                        <th>Pontos Totais</th>
+                    </tr>
+                </thead>
+                <tbody id="tabela-classificacao">
+                    <!-- Gerado dinamicamente via JS -->
+                </tbody>
+            </table>
+            <button class="btn btn-block" onclick="zerarCampeonato()">Zerar Campeonato</button>
+        </div>
+
+    </div>
+
+    <script>
+        // Lista de equipes padrão baseada na imagem enviada
+        const equipesIniciais = [
+            "Equipe Allison",
+            "Equipe Cabral",
+            "Equipe Henrique",
+            "Equipe Gustavo",
+            "Equipe Jonny"
+            
+        ];
+
+        // Estado inicial da aplicação
+        let campeonato = {};
+
+        // Carrega os dados do LocalStorage ou inicia zerado
+        function inicializarDados() {
+            const dadosSalvos = localStorage.getItem('campeonato_pontos');
+            if (dadosSalvos) {
+                campeonato = JSON.parse(dadosSalvos);
+            } else {
+                equipesIniciais.forEach(equipe => {
+                    campeonato[equipe] = 0;
+                });
+                salvarDados();
+            }
+        }
+
+        // Salva o estado atual no LocalStorage
+        function salvarDados() {
+            localStorage.setItem('campeonato_pontos', JSON.stringify(campeonato));
+        }
+
+        // Popula o select de equipes respeitando a ordem alfabética ou fixa original
+        function atualizarSelect() {
+            const select = document.getElementById('select-equipe');
+            // Limpa opções antigas mantendo apenas o placeholder
+            select.innerHTML = '<option value="" disabled selected>Selecione a Equipe</option>';
+            
+            equipesIniciais.forEach(equipe => {
+                const option = document.createElement('option');
+                option.value = equipe;
+                option.textContent = equipe;
+                select.appendChild(option);
+            });
+        }
+
+        // Renderiza a tabela ordenando por pontuação (do maior para o menor)
+        function atualizarTabela() {
+            const tbody = document.getElementById('tabela-classificacao');
+            tbody.innerHTML = '';
+
+            // Transforma o objeto em array e ordena decrescente pelos pontos
+            const listaOrdenada = Object.entries(campeonato).sort((a, b) => b[1] - a[1]);
+
+            listaOrdenada.forEach((item, index) => {
+                const equipe = item[0];
+                const pontos = item[1];
+                const posicao = index + 1;
+
+                const tr = document.createElement('tr');
+
+                // Coluna da Posição com medalhas para o top 3
+                const tdPosicao = document.createElement('td');
+                if (posicao === 1) {
+                    tdPosicao.innerHTML = '<span class="medal">🥇 1º</span>';
+                } else if (posicao === 2) {
+                    tdPosicao.innerHTML = '<span class="medal">🥈 2º</span>';
+                } else if (posicao === 3) {
+                    tdPosicao.innerHTML = '<span class="medal">🥉 3º</span>';
+                } else {
+                    tdPosicao.textContent = `${posicao}º`;
+                }
+
+                // Coluna do Nome da Equipe
+                const tdEquipe = document.createElement('td');
+                tdEquipe.textContent = equipe;
+
+                // Coluna dos Pontos
+                const tdPontos = document.createElement('td');
+                tdPontos.textContent = pontos;
+
+                tr.appendChild(tdPosicao);
+                tr.appendChild(tdEquipe);
+                tr.appendChild(tdPontos);
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Ação do botão "Adicionar"
+        function adicionarPontos() {
+            const select = document.getElementById('select-equipe');
+            const input = document.getElementById('input-pontos');
+
+            const equipeSelecionada = select.value;
+            const pontosNovos = parseInt(input.value);
+
+            if (!equipeSelecionada) {
+                alert('Por favor, selecione uma equipe.');
+                return;
+            }
+
+            if (isNaN(pontosNovos) || pontosNovos < 0) {
+                alert('Por favor, insira uma quantidade válida de pontos.');
+                return;
+            }
+
+            // Soma os pontos à equipe correspondente
+            campeonato[equipeSelecionada] += pontosNovos;
+
+            // Limpa o input de pontos e reseta o select
+            input.value = '';
+            select.selectedIndex = 0;
+
+            // Atualiza tela e LocalStorage
+            salvarDados();
+            atualizarTabela();
+        }
+
+        // Ação do botão "Zerar Campeonato"
+        function zerarCampeonato() {
+            if (confirm('Tem certeza que deseja zerar todos os pontos do campeonato?')) {
+                Object.keys(campeonato).forEach(equipe => {
+                    campeonato[equipe] = 0;
+                });
+                salvarDados();
+                atualizarTabela();
+            }
+        }
+
+        // Inicialização do fluxo ao carregar a página
+        inicializarDados();
+        atualizarSelect();
+        atualizarTabela();
+    </script>
+</body>
+</html>
